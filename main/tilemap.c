@@ -399,6 +399,7 @@ typedef struct {
     uint8_t *buf;
     size_t   cap;
     size_t   len;
+    bool     overflow;   /* response did not fit: tile is truncated */
 } tile_sink_t;
 
 static esp_err_t tile_http_cb(esp_http_client_event_t *evt)
@@ -408,6 +409,7 @@ static esp_err_t tile_http_cb(esp_http_client_event_t *evt)
         size_t n = evt->data_len;
         if (n > s->cap - s->len) {
             n = s->cap - s->len;
+            s->overflow = true;
         }
         memcpy(s->buf + s->len, evt->data, n);
         s->len += n;
@@ -501,9 +503,18 @@ static bool blit_tile(esp_http_client_handle_t client, tile_sink_t *sink,
         char url[192];
         tile_source_url(url, sizeof(url), z, tx, ty);
         sink->len = 0;
+        sink->overflow = false;
         esp_http_client_set_url(client, url);
         esp_err_t err = esp_http_client_perform(client);
         int status = esp_http_client_get_status_code(client);
+        if (err == ESP_OK && status == 200 && sink->overflow) {
+            /* larger than the sink: a cut-off PNG never decodes, and
+             * caching it made every render rewrite it to flash, find it
+             * undecodable, purge it and fetch it again */
+            ESP_LOGW(TAG, "tile %d/%d/%d: over %u bytes, skipped",
+                     z, tx, ty, (unsigned)sink->cap);
+            return false;
+        }
         if (err != ESP_OK || status != 200 || sink->len < 8) {
             ESP_LOGW(TAG, "tile %d/%d/%d: %s http=%d len=%u",
                      z, tx, ty, esp_err_to_name(err), status, (unsigned)sink->len);
@@ -689,9 +700,13 @@ static void blit_rain_tile(esp_http_client_handle_t client, tile_sink_t *sink,
         char url[224];
         snprintf(url, sizeof(url), "%s/256/%d/%d/%d/2/1_1.png", frame, zc, ptx, pty);
         sink->len = 0;
+        sink->overflow = false;
         esp_http_client_set_url(client, url);
         esp_err_t err = esp_http_client_perform(client);
         int status = esp_http_client_get_status_code(client);
+        if (err == ESP_OK && sink->overflow) {
+            return;   /* truncated: do not cache an undecodable tile */
+        }
         if (err != ESP_OK || status != 200 || sink->len < 8) {
             esp_http_client_close(client);
             return;
