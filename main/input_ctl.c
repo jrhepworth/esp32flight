@@ -575,7 +575,10 @@ void input_ctl_init(void)
     parse_map(settings_get()->input_map);
 #if !defined(APKFLIGHT) && !CONFIG_IDF_TARGET_ESP32P4
     if (s_map.enabled) {
-        xTaskCreate(poll_task, "input_poll", 3072, NULL, 4, NULL);
+        /* actions run on this stack: a view switch re-renders the map/radar
+         * panels under the LVGL lock, which overflowed 3 KB (#70); 8 KB
+         * matches the web server task that runs the same dispatch */
+        xTaskCreate(poll_task, "input_poll", 8192, NULL, 4, NULL);
     }
 #endif
 }
