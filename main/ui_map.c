@@ -528,6 +528,13 @@ static void map_tiles_job(void)
             s_tiles_dsc.data_size = MAP_W * MAP_H * 2;
             lv_obj_clean(s_overlay);
             build_content();
+        } else if (s_overlay == NULL && s_tiles != NULL) {
+            /* closed while we painted: close_cb left the canvas to us, so
+             * hand the 768 KB back now instead of holding it until the
+             * next open */
+            free(s_tiles);
+            s_tiles = NULL;
+            s_view_ok = false;
         }
         lvgl_port_unlock();
     }
