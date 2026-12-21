@@ -32,3 +32,16 @@ const char *units_vrate(int fpm, char *buf, size_t n)
     }
     return buf;
 }
+
+const char *units_dist(double nm, char *buf, size_t n)
+{
+    if (nm < 0) {
+        nm = 0;
+    }
+    if (settings_get()->metric_units) {
+        snprintf(buf, n, "%.1f km", nm * 1.852);
+    } else {
+        snprintf(buf, n, "%.1f nm", nm);
+    }
+    return buf;
+}

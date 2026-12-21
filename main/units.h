@@ -8,3 +8,4 @@
 const char *units_alt(int ft, char *buf, size_t n);      /* 36000 ft | 10973 m  */
 const char *units_speed(float kt, char *buf, size_t n);  /* 480 kt   | 889 km/h */
 const char *units_vrate(int fpm, char *buf, size_t n);   /* +1472 fpm| +7.5 m/s */
+const char *units_dist(double nm, char *buf, size_t n);  /* 12.3 nm  | 22.8 km  */

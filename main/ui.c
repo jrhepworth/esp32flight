@@ -3894,7 +3894,7 @@ static void render_detail(void)
         snprintf(v, sizeof(v), "%d\xC2\xB0 %s", (int)sh.cog_deg,
                  lang_compass((int)sh.cog_deg));
         lv_label_set_text(s_ship_vals[1], v);
-        snprintf(v, sizeof(v), "%.1f km", (double)sh.dist_km);
+        units_dist(sh.dist_km / 1.852, v, sizeof(v));
         lv_label_set_text(s_ship_vals[2], v);
         lv_label_set_text(s_ship_vals[3], sh.dest[0] ? sh.dest : "-");
         snprintf(v, sizeof(v), "%lu", (unsigned long)sh.mmsi);
@@ -4072,7 +4072,7 @@ static void render_detail(void)
     lv_label_set_text(s_stat_vals[1], buf);
     units_vrate(ac->baro_rate_fpm, buf, sizeof(buf));
     lv_label_set_text(s_stat_vals[2], buf);
-    snprintf(buf, sizeof(buf), "%.1f km", ac->dist_nm >= 0 ? ac->dist_nm * 1.852 : 0.0);
+    units_dist(ac->dist_nm, buf, sizeof(buf));
     lv_label_set_text(s_stat_vals[3], buf);
     snprintf(buf, sizeof(buf), "%.0f\xC2\xB0", (double)ac->track_deg);
     lv_label_set_text(s_stat_vals[4], buf);
