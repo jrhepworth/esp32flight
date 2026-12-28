@@ -22,7 +22,14 @@ static esp_timer_handle_t s_retry_timer;
 static void retry_cb(void *arg)
 {
     if (!s_scanning && settings_get()->wifi_ssid[0] != '\0') {
-        esp_wifi_connect();
+        /* a connect the driver refuses outright raises no DISCONNECTED
+         * event, which is what re-arms this timer: without re-arming it
+         * here the display would stay offline until a restart */
+        esp_err_t err = esp_wifi_connect();
+        if (err != ESP_OK && s_retry_timer != NULL) {
+            ESP_LOGW(TAG, "connect refused (%s), retry in 3 s", esp_err_to_name(err));
+            esp_timer_start_once(s_retry_timer, 3000000);
+        }
     }
 }
 
@@ -124,7 +131,7 @@ esp_err_t wifi_mgr_scan(wifi_ap_record_t *records, uint16_t *count)
     }
     s_scanning = false;
     if (!wifi_mgr_is_connected() && settings_get()->wifi_ssid[0] != '\0') {
-        esp_wifi_connect();
+        retry_cb(NULL);
     }
     return err;
 }
